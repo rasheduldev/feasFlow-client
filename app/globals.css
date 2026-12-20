@@ -48,6 +48,8 @@
   /* FeastFlow brand tokens */
   --color-brand-primary: var(--brand-primary);
   --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-lime-hover: var(--brand-lime-hover);
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-accent: var(--brand-accent);
   --color-surface-base: var(--surface-base);
@@ -92,17 +94,19 @@
   --sidebar-border: oklch(0.91 0.01 160);
   --sidebar-ring: oklch(0.45 0.07 168);
 
-  /* FeastFlow brand tokens */
-  --brand-primary: #0b4f3c;
-  --brand-primary-hover: #083d2e;
+  /* FeastFlow brand tokens (matched to reference samples) */
+  --brand-primary: #11392e;
+  --brand-primary-hover: #0c2d24;
+  --brand-lime: #a8f070;
+  --brand-lime-hover: #96de5d;
   --brand-secondary: #d89b2b;
-  --brand-accent: #e8f3ec;
+  --brand-accent: #edf6f1;
   --surface-base: #ffffff;
   --surface-muted: #f6f8f6;
-  --surface-ink: #10231c;
-  --text-primary: #14261f;
-  --text-secondary: #5b6b64;
-  --border-subtle: #dfe8e3;
+  --surface-ink: #11392e;
+  --text-primary: #1a2e28;
+  --text-secondary: #667872;
+  --border-subtle: #e5eae7;
 }
 
 .dark {

@@ -118,10 +118,10 @@ export function Navbar({ user = null }: NavbarProps) {
           <Link href="/" className="flex items-center gap-3" aria-label={`${SITE_NAME} home`}>
             <BrandMark />
             <div className="leading-none">
-              <span className="block font-serif text-[1.35rem] font-semibold tracking-tight text-brand-primary">
+              <span className="block font-serif text-[1.5rem] leading-none font-semibold tracking-tight text-[#12392e]">
                 {SITE_NAME}
               </span>
-              <span className="mt-1 hidden text-[11px] font-medium tracking-[0.18em] text-text-secondary uppercase sm:block">
+              <span className="mt-1 hidden text-[10px] font-medium tracking-[0.2em] text-[#6c7f77] uppercase sm:block">
                 Catering & Events
               </span>
             </div>
@@ -135,10 +135,10 @@ export function Navbar({ user = null }: NavbarProps) {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "rounded-lg px-4 py-2 text-sm font-medium transition-colors duration-200",
+                    "rounded-lg px-4 py-2 text-[14px] font-semibold transition-colors duration-200",
                     active
-                      ? "bg-brand-accent text-brand-primary"
-                      : "text-text-secondary hover:bg-surface-muted hover:text-text-primary"
+                      ? "bg-[#edf6f1] text-[#12392e]"
+                      : "text-[#41564e] hover:bg-[#f5f7f5] hover:text-[#12392e]"
                   )}
                   aria-current={active ? "page" : undefined}
                 >
@@ -225,13 +225,13 @@ export function Navbar({ user = null }: NavbarProps) {
               <>
                 <Link
                   href="/login"
-                  className="px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:text-brand-primary"
+                  className="px-4 py-2 text-[14px] font-semibold text-[#12392e] transition-colors hover:text-[#0c2d24]"
                 >
                   Login
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(11,79,60,0.18)] transition-all duration-200 hover:bg-brand-primary-hover"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#a8f070] px-5 py-2.5 text-[14px] font-bold text-[#12392e] shadow-[0_8px_20px_rgba(17,57,46,0.18)] transition-all duration-200 hover:bg-[#96de5d]"
                 >
                   Register
                 </Link>
@@ -303,13 +303,13 @@ export function Navbar({ user = null }: NavbarProps) {
                 <div className="grid grid-cols-2 gap-3">
                   <Link
                     href="/login"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-border-subtle px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-muted"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#dfe8e3] px-4 py-2.5 text-[14px] font-semibold text-[#12392e] transition-colors hover:bg-[#f5f7f5]"
                   >
                     Login
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-primary-hover"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#a8f070] px-4 py-2.5 text-[14px] font-bold text-[#12392e] transition-colors hover:bg-[#96de5d]"
                   >
                     Register
                   </Link>
