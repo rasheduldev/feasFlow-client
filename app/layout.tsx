@@ -1,30 +1,46 @@
-import { Geist, Geist_Mono } from "next/font/google"
+import type { Metadata } from "next";
+import { DM_Sans, Fraunces } from "next/font/google";
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import "./globals.css";
+import { Navbar } from "@/components/layout/navbar";
+import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'})
-
-const fontMono = Geist_Mono({
+const bodyFont = DM_Sans({
   subsets: ["latin"],
-  variable: "--font-mono",
-})
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const headingFont = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-heading",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "FeastFlow | Catering for Every Celebration",
+  description:
+    "FeastFlow connects customers with trusted catering partners. Explore curated packages, plan your event, and book with confidence.",
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
+      className={cn("antialiased", bodyFont.variable, headingFont.variable)}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider defaultTheme="light" enableSystem={false}>
+          <Navbar />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
-  )
+  );
 }
