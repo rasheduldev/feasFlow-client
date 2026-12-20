@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Container } from "@/components/ui/container";
 import { NAV_LINKS, SITE_NAME } from "@/lib/constants";
+import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 type NavUser = {
   name: string;
-  image?: string;
+  image?: string | null;
   role: "customer" | "manager" | "admin";
 };
 
@@ -75,9 +76,22 @@ function getDashboardHref(role: NavUser["role"]) {
 
 export function Navbar({ user = null }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  const sessionUser = session?.user
+    ? {
+        name: session.user.name || "User",
+        image: session.user.image,
+        role: ((session.user as { role?: string }).role as NavUser["role"]) || "customer",
+      }
+    : null;
+
+  const currentUser = user ?? sessionUser;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -111,6 +125,19 @@ export function Navbar({ user = null }: NavbarProps) {
     return pathname.startsWith(href);
   };
 
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      setProfileOpen(false);
+      setMobileOpen(false);
+      router.push("/");
+      router.refresh();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-border-subtle/70 bg-white/92 backdrop-blur-md">
       <Container>
@@ -138,7 +165,7 @@ export function Navbar({ user = null }: NavbarProps) {
                     "rounded-lg px-4 py-2 text-[14px] font-semibold transition-colors duration-200",
                     active
                       ? "bg-[#edf6f1] text-[#12392e]"
-                      : "text-[#41564e] hover:bg-[#f5f7f5] hover:text-[#12392e]"
+                      : "text-[#41564e] hover:bg-[#f5f7f5] hover:text-[#12392e]",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
@@ -149,7 +176,9 @@ export function Navbar({ user = null }: NavbarProps) {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            {user ? (
+            {isPending && !user ? (
+              <div className="h-10 w-28 animate-pulse rounded-[10px] bg-surface-muted" aria-hidden="true" />
+            ) : currentUser ? (
               <div className="relative" ref={profileRef}>
                 <button
                   type="button"
@@ -160,19 +189,26 @@ export function Navbar({ user = null }: NavbarProps) {
                   aria-label="Open profile menu"
                 >
                   <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand-accent text-sm font-semibold text-brand-primary">
-                    {user.image ? (
+                    {currentUser.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={user.image} alt={user.name} className="h-full w-full object-cover" />
+                      <img
+                        src={currentUser.image}
+                        alt={currentUser.name}
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
-                      user.name.charAt(0).toUpperCase()
+                      currentUser.name.charAt(0).toUpperCase()
                     )}
                   </span>
                   <span className="max-w-[120px] truncate text-sm font-medium text-text-primary">
-                    {user.name}
+                    {currentUser.name}
                   </span>
                   <svg
                     viewBox="0 0 20 20"
-                    className={cn("h-4 w-4 text-text-secondary transition-transform", profileOpen && "rotate-180")}
+                    className={cn(
+                      "h-4 w-4 text-text-secondary transition-transform",
+                      profileOpen && "rotate-180",
+                    )}
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.8"
@@ -189,19 +225,21 @@ export function Navbar({ user = null }: NavbarProps) {
                     className="absolute right-0 mt-3 w-56 rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_16px_40px_rgba(20,38,31,0.10)]"
                   >
                     <div className="border-b border-border-subtle px-3 py-3">
-                      <p className="text-sm font-semibold text-text-primary">{user.name}</p>
-                      <p className="mt-0.5 text-xs capitalize text-text-secondary">{user.role}</p>
+                      <p className="text-sm font-semibold text-text-primary">{currentUser.name}</p>
+                      <p className="mt-0.5 text-xs capitalize text-text-secondary">
+                        {currentUser.role}
+                      </p>
                     </div>
                     <div className="py-2">
                       <Link
-                        href={getDashboardHref(user.role)}
+                        href={getDashboardHref(currentUser.role)}
                         role="menuitem"
                         className="flex items-center rounded-lg px-3 py-2.5 text-sm text-text-primary transition-colors hover:bg-surface-muted"
                       >
                         Dashboard
                       </Link>
                       <Link
-                        href={`${getDashboardHref(user.role)}/profile`}
+                        href={`${getDashboardHref(currentUser.role)}/profile`}
                         role="menuitem"
                         className="flex items-center rounded-lg px-3 py-2.5 text-sm text-text-primary transition-colors hover:bg-surface-muted"
                       >
@@ -212,10 +250,11 @@ export function Navbar({ user = null }: NavbarProps) {
                       <button
                         type="button"
                         role="menuitem"
-                        className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#b83d30] transition-colors hover:bg-[#fdf3f2]"
-                        onClick={() => setProfileOpen(false)}
+                        disabled={isLoggingOut}
+                        className="flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#b83d30] transition-colors hover:bg-[#fdf3f2] disabled:opacity-60"
+                        onClick={handleLogout}
                       >
-                        Logout
+                        {isLoggingOut ? "Logging out..." : "Logout"}
                       </button>
                     </div>
                   </div>
@@ -264,7 +303,7 @@ export function Navbar({ user = null }: NavbarProps) {
                       "rounded-xl px-4 py-3 text-sm font-medium transition-colors",
                       active
                         ? "bg-brand-accent text-brand-primary"
-                        : "text-text-secondary hover:bg-surface-muted hover:text-text-primary"
+                        : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
                     )}
                     aria-current={active ? "page" : undefined}
                   >
@@ -275,28 +314,41 @@ export function Navbar({ user = null }: NavbarProps) {
             </nav>
 
             <div className="mt-4 border-t border-border-subtle pt-4">
-              {user ? (
+              {isPending && !user ? (
+                <div className="px-2 py-3 text-sm text-text-secondary">Loading account...</div>
+              ) : currentUser ? (
                 <div className="space-y-2">
                   <div className="flex items-center gap-3 px-2 py-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-accent text-sm font-semibold text-brand-primary">
-                      {user.name.charAt(0).toUpperCase()}
+                    <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-brand-accent text-sm font-semibold text-brand-primary">
+                      {currentUser.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={currentUser.image}
+                          alt={currentUser.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        currentUser.name.charAt(0).toUpperCase()
+                      )}
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-text-primary">{user.name}</p>
-                      <p className="text-xs capitalize text-text-secondary">{user.role}</p>
+                      <p className="text-sm font-semibold text-text-primary">{currentUser.name}</p>
+                      <p className="text-xs capitalize text-text-secondary">{currentUser.role}</p>
                     </div>
                   </div>
                   <Link
-                    href={getDashboardHref(user.role)}
+                    href={getDashboardHref(currentUser.role)}
                     className="block rounded-xl px-4 py-3 text-sm font-medium text-text-primary hover:bg-surface-muted"
                   >
                     Dashboard
                   </Link>
                   <button
                     type="button"
-                    className="block w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-[#b83d30] hover:bg-[#fdf3f2]"
+                    disabled={isLoggingOut}
+                    onClick={handleLogout}
+                    className="block w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-[#b83d30] hover:bg-[#fdf3f2] disabled:opacity-60"
                   >
-                    Logout
+                    {isLoggingOut ? "Logging out..." : "Logout"}
                   </button>
                 </div>
               ) : (
