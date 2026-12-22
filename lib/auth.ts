@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 
 const mongodbUri = process.env.MONGODB_URI;
@@ -30,12 +31,28 @@ const db = mongoClient.db(databaseName);
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const authBaseUrl =
+  process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 export const auth = betterAuth({
   appName: "FeastFlow",
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
+  baseURL: authBaseUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(db),
+  plugins: [
+    jwt({
+      jwt: {
+        issuer: authBaseUrl,
+        audience: authBaseUrl,
+        expirationTime: "15m",
+        definePayload: ({ user }) => ({
+          role: user.role || "customer",
+          email: user.email,
+          name: user.name,
+        }),
+      },
+    }),
+  ],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

@@ -70,39 +70,42 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
   return <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />;
 }
 
-function getRoleFromPath(pathname: string): DashboardRole {
-  if (pathname.startsWith("/dashboard/manager")) return "manager";
-  if (pathname.startsWith("/dashboard/customer")) return "customer";
-  return "admin";
-}
-
 function roleBadgeStyles(role: DashboardRole) {
   if (role === "admin") return "bg-[#edf6f1] text-[#12392e] border-[#d7e8df]";
   if (role === "manager") return "bg-[#fff8ea] text-[#8a5a10] border-[#f2dfb8]";
   return "bg-[#f3f6f5] text-[#425650] border-[#e3e9e5]";
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  role,
+  children,
+}: {
+  role: DashboardRole;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
-    if (!isPending && !session?.user) {
-      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-    }
-  }, [isPending, session?.user, router, pathname]);
-
   const sessionRole = ((session?.user as { role?: string } | undefined)?.role as
     | DashboardRole
     | undefined) ?? null;
-  const pathRole = getRoleFromPath(pathname);
-  // For this scaffolding pass, prefer the route's role so admin links are visible
-  // when browsing /dashboard/admin/*. Session role is still shown in the user card.
-  const activeRole: DashboardRole = pathRole || sessionRole || "admin";
+  const activeRole: DashboardRole = sessionRole || role;
   const navGroups = DASHBOARD_NAV[activeRole];
+
+  useEffect(() => {
+    if (isPending) return;
+    if (!session?.user) {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    // Keep client navigation in sync if the user's role changes server-side.
+    if (sessionRole && sessionRole !== activeRole) {
+      router.replace(`/dashboard/${sessionRole}`);
+    }
+  }, [isPending, session?.user, sessionRole, activeRole, router, pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -115,7 +118,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (isPending) {
     return (
-      <div className="flex min-h-[calc(100svh-72px)] items-center justify-center bg-[#f7f9f8] px-4">
+      <div className="flex min-h-svh items-center justify-center bg-[#f7f9f8] px-4">
         <div className="rounded-2xl border border-border-subtle bg-white px-6 py-5 text-sm text-text-secondary shadow-sm">
           Loading your dashboard...
         </div>
@@ -125,7 +128,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (!session?.user) {
     return (
-      <div className="flex min-h-[calc(100svh-72px)] items-center justify-center bg-[#f7f9f8] px-4">
+      <div className="flex min-h-svh items-center justify-center bg-[#f7f9f8] px-4">
         <div className="rounded-2xl border border-border-subtle bg-white px-6 py-5 text-sm text-text-secondary shadow-sm">
           Redirecting to sign in...
         </div>
@@ -243,10 +246,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-[calc(100svh-72px)] bg-[#f7f9f8]">
+    <div className="min-h-svh bg-[#f7f9f8]">
       <div className="mx-auto flex w-full max-w-[1600px]">
         {/* Desktop sidebar */}
-        <aside className="sticky top-[72px] hidden h-[calc(100svh-72px)] w-[280px] shrink-0 border-r border-border-subtle bg-white lg:flex lg:flex-col">
+        <aside className="sticky top-0 hidden h-svh w-[280px] shrink-0 border-r border-border-subtle bg-white lg:flex lg:flex-col">
           {sidebarContent}
         </aside>
 
@@ -274,7 +277,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-[72px] z-30 flex h-16 items-center justify-between gap-4 border-b border-border-subtle/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border-subtle/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -297,9 +300,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="hidden rounded-lg px-3 py-2 text-sm font-medium text-[#526660] transition-colors hover:bg-surface-muted hover:text-[#12392e] sm:inline-flex"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#526660] transition-colors hover:bg-surface-muted hover:text-[#12392e]"
               >
-                Back to site
+                <span aria-hidden="true">←</span>
+                <span className="hidden sm:inline">Back to homepage</span>
+                <span className="sm:hidden">Home</span>
               </Link>
               <div className="hidden h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand-accent text-sm font-semibold text-brand-primary sm:flex">
                 {session?.user?.image ? (
