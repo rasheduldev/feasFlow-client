@@ -142,15 +142,15 @@ export default function PackagesPage() {
     <main className="bg-[#f7f9f7]">
       {/* Hero */}
       <section className="border-b border-[#dce8e2] bg-[#11392e] text-white">
-        <Container className="py-14 sm:py-16 lg:py-20">
+        <Container className="py-10 sm:py-12 lg:py-14">
           <p className="inline-flex items-center gap-2 rounded-full border border-[#a8f070]/30 bg-[#a8f070]/10 px-4 py-2 text-[11px] font-semibold tracking-[0.22em] text-[#c7f7a3] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#a8f070]" aria-hidden="true" />
             Catering Services
           </p>
-          <h1 className="mt-5 max-w-3xl font-serif text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+          <h1 className="mt-4 max-w-3xl font-serif text-3xl font-semibold leading-[1.15] tracking-tight sm:text-4xl">
             Find the perfect package for your <span className="text-[#a8f070]">next event.</span>
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-[#d4e4dc] sm:text-lg">
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-[#d4e4dc] sm:text-base">
             Browse curated catering packages for weddings, corporate events, birthdays, and family gatherings.
             Compare menus, pricing, and guest minimums before you book.
           </p>

@@ -1,21 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  CalendarDays,
   CheckCircle2,
   ChefHat,
   Clock,
   ImageIcon,
+  Loader2,
   Phone,
   ShieldCheck,
   Users,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 
-import { publicApiFetch } from "@/lib/api-client";
+import { apiFetch, publicApiFetch } from "@/lib/api-client";
+import { useSession } from "@/lib/auth-client";
+import type { BookingRecord } from "@/lib/booking-types";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 
@@ -59,12 +64,27 @@ function formatMoney(value: number) {
 
 export default function PackageDetailsPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const { data: session } = useSession();
   const id = typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : "";
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState(0);
+
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [roleNotice, setRoleNotice] = useState<string | null>(null);
+  const [eventDate, setEventDate] = useState("");
+  const [eventLocation, setEventLocation] = useState("");
+  const [guestCount, setGuestCount] = useState<number>(1);
+  const [eventType, setEventType] = useState("");
+  const [specialInstructions, setSpecialInstructions] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const sessionRole = (session?.user as { role?: string } | undefined)?.role;
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   useEffect(() => {
     if (!id) return;
@@ -97,7 +117,70 @@ export default function PackageDetailsPage() {
 
   useEffect(() => {
     setActiveImage(0);
-  }, [pkg?.id]);
+    if (pkg) {
+      setGuestCount(Math.max(1, pkg.minimumGuestCount || 1));
+      setEventType(pkg.categoryName || "");
+    }
+  }, [pkg]);
+
+  function openBookingModal() {
+    setRoleNotice(null);
+    setFormError(null);
+    if (!session?.user) {
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/packages/${id}`)}`);
+      return;
+    }
+    if (sessionRole && sessionRole !== "customer") {
+      setRoleNotice("Only customer accounts can submit booking requests. Please sign in with a customer account.");
+      return;
+    }
+    setBookingOpen(true);
+  }
+
+  async function handleBookingSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pkg) return;
+    setFormError(null);
+
+    if (!eventDate) {
+      setFormError("Please select an event date.");
+      return;
+    }
+    if (eventDate < todayIso) {
+      setFormError("Event date cannot be in the past.");
+      return;
+    }
+    if (eventLocation.trim().length < 3) {
+      setFormError("Please enter a valid event location (at least 3 characters).");
+      return;
+    }
+    if (!Number.isInteger(guestCount) || guestCount < pkg.minimumGuestCount) {
+      setFormError(`This package requires at least ${pkg.minimumGuestCount} guests.`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<BookingRecord>("/bookings", {
+        method: "POST",
+        body: JSON.stringify({
+          packageId: pkg.id,
+          eventDate,
+          eventLocation: eventLocation.trim(),
+          guestCount,
+          eventType: eventType.trim() || pkg.categoryName,
+          specialInstructions: specialInstructions.trim(),
+        }),
+      });
+      const createdId = res.data?.id;
+      setBookingOpen(false);
+      router.push(createdId ? `/dashboard/customer/bookings/${createdId}` : "/dashboard/customer/bookings");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not submit booking request.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -265,10 +348,16 @@ export default function PackageDetailsPage() {
 
               <button
                 type="button"
+                onClick={openBookingModal}
                 className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-[10px] bg-[#a8f070] px-6 py-3 text-sm font-bold text-[#12392e] shadow-[0_10px_24px_rgba(17,57,46,0.14)] transition-all duration-200 hover:bg-[#96de5d]"
               >
                 Book This Package
               </button>
+              {roleNotice && (
+                <p className="mt-3 rounded-xl border border-[#f2dfb8] bg-[#fff8ea] px-3.5 py-2.5 text-xs font-medium text-[#8a5a10]">
+                  {roleNotice}
+                </p>
+              )}
               <p className="mt-3 text-center text-xs leading-5 text-text-secondary">
                 You&apos;ll be able to choose your event date, guest count, and venue details on the next step.
               </p>
@@ -391,6 +480,7 @@ export default function PackageDetailsPage() {
             </ul>
             <button
               type="button"
+              onClick={openBookingModal}
               className="mt-7 inline-flex min-h-[48px] w-full items-center justify-center rounded-[10px] bg-[#a8f070] px-6 py-3 text-sm font-bold text-[#12392e] shadow-[0_10px_24px_rgba(17,57,46,0.14)] transition-all duration-200 hover:bg-[#96de5d] sm:w-auto"
             >
               Book This Package
@@ -398,6 +488,159 @@ export default function PackageDetailsPage() {
           </div>
         </section>
       </Container>
+
+      {bookingOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f241d]/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Submit booking request"
+        >
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border-subtle bg-white p-6 shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-4">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-[#5f7a6f] uppercase">
+                  Booking Request
+                </p>
+                <h2 className="mt-1 font-serif text-2xl font-semibold text-text-primary">
+                  {pkg.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingOpen(false)}
+                className="rounded-lg p-1.5 text-text-secondary hover:bg-[#f4f8f6]"
+                aria-label="Close booking form"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleBookingSubmit} className="mt-5 space-y-4">
+              {formError && (
+                <div className="rounded-xl border border-[#f2cfca] bg-[#fdf2f0] px-4 py-3 text-sm text-[#9b2c23]">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="booking-date" className="block text-sm font-medium text-text-primary">
+                    Event Date
+                  </label>
+                  <div className="relative mt-1.5">
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6f827a]" />
+                    <input
+                      id="booking-date"
+                      type="date"
+                      min={todayIso}
+                      required
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                      className="w-full rounded-xl border border-border-subtle bg-white py-2.5 pl-9 pr-3 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="booking-guests" className="block text-sm font-medium text-text-primary">
+                    Guest Count (min {pkg.minimumGuestCount})
+                  </label>
+                  <input
+                    id="booking-guests"
+                    type="number"
+                    min={pkg.minimumGuestCount}
+                    step={1}
+                    required
+                    value={guestCount}
+                    onChange={(e) => setGuestCount(Math.max(0, Number.parseInt(e.target.value || "0", 10)))}
+                    className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="booking-type" className="block text-sm font-medium text-text-primary">
+                  Event Type
+                </label>
+                <input
+                  id="booking-type"
+                  type="text"
+                  maxLength={80}
+                  value={eventType}
+                  onChange={(e) => setEventType(e.target.value)}
+                  placeholder="e.g., Wedding Reception, Corporate Dinner"
+                  className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="booking-location" className="block text-sm font-medium text-text-primary">
+                  Event Location / Venue
+                </label>
+                <input
+                  id="booking-location"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={300}
+                  value={eventLocation}
+                  onChange={(e) => setEventLocation(e.target.value)}
+                  placeholder="Full venue name and address"
+                  className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="booking-notes" className="block text-sm font-medium text-text-primary">
+                  Special Instructions (optional)
+                </label>
+                <textarea
+                  id="booking-notes"
+                  rows={3}
+                  maxLength={2000}
+                  value={specialInstructions}
+                  onChange={(e) => setSpecialInstructions(e.target.value)}
+                  placeholder="Dietary notes, serving schedule, or setup details..."
+                  className="mt-1.5 w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
+                />
+              </div>
+
+              <div className="rounded-2xl border border-[#d7e7df] bg-[#f4f8f6] p-4">
+                <div className="flex items-center justify-between text-sm text-text-secondary">
+                  <span>
+                    {formatMoney(pkg.pricePerPerson)} &times; {guestCount || 0} guests
+                  </span>
+                  <span className="font-serif text-xl font-semibold text-[#12392e]">
+                    {formatMoney((pkg.pricePerPerson || 0) * (guestCount || 0))}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[#5f7a6f]">
+                  Calculated from the package&apos;s fixed per-person rate. Payment is only required after your event is completed.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setBookingOpen(false)}
+                  className="rounded-xl border border-border-subtle px-4 py-2.5 text-sm font-semibold text-text-secondary hover:bg-[#f4f8f6]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#a8f070] px-5 py-2.5 text-sm font-bold text-[#12392e] shadow-sm transition-colors hover:bg-[#96de5d] disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  {submitting ? "Submitting..." : "Submit Booking Request"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
