@@ -1,4 +1,4 @@
-﻿export type DashboardRole = "customer" | "manager" | "admin";
+export type DashboardRole = "customer" | "manager" | "admin";
 
 export type NavItem = {
   label: string;
@@ -79,6 +79,10 @@ export const DASHBOARD_NAV: Record<DashboardRole, NavGroup[]> = {
         { label: "Bookings", href: "/dashboard/admin/bookings", icon: "bookings" },
         { label: "Transactions", href: "/dashboard/admin/transactions", icon: "transactions" },
       ],
+    },
+    {
+      label: "Account",
+      items: [{ label: "Profile", href: "/dashboard/admin/profile", icon: "profile" }],
     },
   ],
 };
