@@ -3,6 +3,7 @@ import { DM_Sans, Fraunces } from "next/font/google";
 
 import "./globals.css";
 import { FeastFlowAssistant } from "@/components/ai/feastflow-assistant";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ export default function RootLayout({
         <ThemeProvider defaultTheme="light" enableSystem={false}>
           <SiteNavbar />
           {children}
+          <SiteFooter />
           <FeastFlowAssistant />
         </ThemeProvider>
       </body>
