@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { CheckCircle2, Circle, XCircle } from "lucide-react";
+
+import { emitToast } from "@/components/ui/toaster";
 
 import {
   BOOKING_STATUS_META,
@@ -111,6 +114,20 @@ export function NoticeBanner({
   notice: { type: "success" | "error" | "info"; text: string } | null;
   onDismiss?: () => void;
 }) {
+  const lastShownRef = useRef<string>("");
+
+  useEffect(() => {
+    if (!notice) {
+      lastShownRef.current = "";
+      return;
+    }
+    const key = `${notice.type}:${notice.text}`;
+    if (lastShownRef.current !== key) {
+      lastShownRef.current = key;
+      emitToast(notice.type, notice.text);
+    }
+  }, [notice]);
+
   if (!notice) return null;
   const styles =
     notice.type === "success"

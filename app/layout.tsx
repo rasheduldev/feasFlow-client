@@ -6,6 +6,7 @@ import { FeastFlowAssistant } from "@/components/ai/feastflow-assistant";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/toaster";
 import { cn } from "@/lib/utils";
 
 const bodyFont = DM_Sans({
@@ -43,6 +44,7 @@ export default function RootLayout({
           {children}
           <SiteFooter />
           <FeastFlowAssistant />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
