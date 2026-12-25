@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -41,6 +42,8 @@ const STARTER_PROMPTS = [
 ];
 
 export function FeastFlowAssistant() {
+  const pathname = usePathname();
+  const isDashboard = pathname?.startsWith("/dashboard") ?? false;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -125,7 +128,14 @@ export function FeastFlowAssistant() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+    <div
+      className={cn(
+        "fixed bottom-4 z-40 flex flex-col",
+        isDashboard
+          ? "left-4 items-start lg:left-[300px]"
+          : "right-4 items-end sm:bottom-5 sm:right-5",
+      )}
+    >
       {open && (
         <section
           aria-label="FeastFlow Assistant chat"
@@ -308,9 +318,14 @@ export function FeastFlowAssistant() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? "Close FeastFlow Assistant" : "Open FeastFlow Assistant"}
-        className="inline-flex items-center gap-2.5 rounded-full bg-[#12392e] px-4 py-3 text-sm font-semibold text-white shadow-[0_14px_32px_rgba(17,57,46,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0d2c23]"
+        className={cn(
+          "inline-flex items-center gap-2 rounded-full bg-[#12392e] text-xs font-semibold text-white shadow-[0_14px_32px_rgba(17,57,46,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#0d2c23] sm:text-sm",
+          isDashboard
+            ? "h-11 w-11 justify-center sm:h-auto sm:w-auto sm:px-3.5 sm:py-2"
+            : "px-3.5 py-2.5 sm:px-4 sm:py-3",
+        )}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#a8f070] text-[#12392e]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#a8f070] text-[#12392e]">
           {open ? (
             <X className="h-4 w-4" aria-hidden="true" />
           ) : (
