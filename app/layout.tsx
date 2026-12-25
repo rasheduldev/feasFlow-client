@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 
 import "./globals.css";
+import { FeastFlowAssistant } from "@/components/ai/feastflow-assistant";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default function RootLayout({
         <ThemeProvider defaultTheme="light" enableSystem={false}>
           <SiteNavbar />
           {children}
+          <FeastFlowAssistant />
         </ThemeProvider>
       </body>
     </html>
