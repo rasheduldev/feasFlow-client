@@ -1,10 +1,12 @@
-﻿"use client";
+"use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, Users, X } from "lucide-react";
 
-import { publicApiFetch } from "@/lib/api-client";
+import { getApiBaseUrl } from "@/lib/api-client";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 
@@ -36,11 +38,10 @@ const SORT_OPTIONS = [
 ] as const;
 
 function formatMoney(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
+  const formatted = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
   }).format(value || 0);
+  return `${formatted} BDT`;
 }
 
 function shortText(value: string, max = 120) {
@@ -49,7 +50,10 @@ function shortText(value: string, max = 120) {
   return `${text.slice(0, max).trimEnd()}...`;
 }
 
-export default function PackagesPage() {
+function PackagesPageContent() {
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category") || "all";
+
   const [packages, setPackages] = useState<PackageRecord[]>([]);
   const [meta, setMeta] = useState<PackagesMeta>({
     total: 0,
@@ -64,21 +68,40 @@ export default function PackagesPage() {
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(initialCategory);
+  const [minPriceInput, setMinPriceInput] = useState("");
+  const [maxPriceInput, setMaxPriceInput] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState<"newest" | "price_asc" | "price_desc">("newest");
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Debounce search input -> actual query value.
   useEffect(() => {
+    setCategory(initialCategory);
+    setPage(1);
+  }, [initialCategory]);
+
+  // Debounce search and price inputs without triggering a redundant fetch on initial mount.
+  useEffect(() => {
+    const nextSearch = searchInput.trim();
+    if (nextSearch === search) return;
     const t = window.setTimeout(() => {
       setPage(1);
-      setSearch(searchInput.trim());
+      setSearch(nextSearch);
     }, 350);
     return () => window.clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, search]);
+
+  useEffect(() => {
+    if (minPriceInput === minPrice && maxPriceInput === maxPrice) return;
+    const t = window.setTimeout(() => {
+      setPage(1);
+      setMinPrice(minPriceInput);
+      setMaxPrice(maxPriceInput);
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [minPriceInput, maxPriceInput, minPrice, maxPrice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,12 +118,21 @@ export default function PackagesPage() {
         params.set("page", String(page));
         params.set("limit", "9");
 
-        const res = await publicApiFetch<PackageRecord[]>(`/packages?${params.toString()}`, {
+        const res = await fetch(`${getApiBaseUrl()}/packages?${params.toString()}`, {
           signal: controller.signal,
+          cache: "default",
         });
+        const body = (await res.json().catch(() => ({}))) as {
+          data?: PackageRecord[];
+          meta?: PackagesMeta;
+          message?: string;
+        };
+        if (!res.ok) {
+          throw new Error(body.message || "Failed to load packages.");
+        }
         if (controller.signal.aborted) return;
-        setPackages((res.data as PackageRecord[]) || []);
-        if (res.meta) setMeta(res.meta as PackagesMeta);
+        setPackages(body.data || []);
+        if (body.meta) setMeta(body.meta);
       } catch (e) {
         if (controller.signal.aborted) return;
         setError(e instanceof Error ? e.message : "Failed to load packages.");
@@ -119,6 +151,8 @@ export default function PackagesPage() {
     setSearchInput("");
     setSearch("");
     setCategory("all");
+    setMinPriceInput("");
+    setMaxPriceInput("");
     setMinPrice("");
     setMaxPrice("");
     setSort("newest");
@@ -215,29 +249,29 @@ export default function PackagesPage() {
               </div>
 
               <div>
-                <label htmlFor="package-min-price" className="block text-sm font-medium text-text-primary">Min price / person</label>
+                <label htmlFor="package-min-price" className="block text-sm font-medium text-text-primary">Min price (BDT)</label>
                 <input
                   id="package-min-price"
                   type="number"
                   min="0"
                   inputMode="numeric"
-                  placeholder={meta.priceRange.min ? `From $${meta.priceRange.min}` : "Min"}
-                  value={minPrice}
-                  onChange={(e) => { setMinPrice(e.target.value); setPage(1); }}
+                  placeholder={meta.priceRange.min ? `From ${meta.priceRange.min} BDT` : "Min BDT"}
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value)}
                   className="mt-2 min-h-[46px] w-full rounded-xl border border-border-subtle bg-[#fbfdfb] px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-[#8fbda8] focus:ring-2 focus:ring-[#dcefe6]"
                 />
               </div>
 
               <div>
-                <label htmlFor="package-max-price" className="block text-sm font-medium text-text-primary">Max price / person</label>
+                <label htmlFor="package-max-price" className="block text-sm font-medium text-text-primary">Max price (BDT)</label>
                 <input
                   id="package-max-price"
                   type="number"
                   min="0"
                   inputMode="numeric"
-                  placeholder={meta.priceRange.max ? `Up to $${meta.priceRange.max}` : "Max"}
-                  value={maxPrice}
-                  onChange={(e) => { setMaxPrice(e.target.value); setPage(1); }}
+                  placeholder={meta.priceRange.max ? `Up to ${meta.priceRange.max} BDT` : "Max BDT"}
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value)}
                   className="mt-2 min-h-[46px] w-full rounded-xl border border-border-subtle bg-[#fbfdfb] px-3.5 py-2.5 text-sm text-text-primary outline-none transition focus:border-[#8fbda8] focus:ring-2 focus:ring-[#dcefe6]"
                 />
               </div>
@@ -348,12 +382,13 @@ export default function PackagesPage() {
                     className="group flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_10px_rgba(20,38,31,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(20,38,31,0.08)]"
                   >
                     <Link href={`/packages/${pkg.id}`} className="relative block aspect-[4/3] overflow-hidden bg-[#e8eeeb]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={pkg.image}
                         alt={pkg.name}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        loading="lazy"
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                        unoptimized={!pkg.image.startsWith("https://images.unsplash.com/")}
+                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                       <div className="absolute left-4 top-4">
                         <span className="inline-flex items-center rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#12392e] shadow-sm">
@@ -453,5 +488,13 @@ export default function PackagesPage() {
         </div>
       </Container>
     </main>
+  );
+}
+
+export default function PackagesPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh] bg-[#f7f9f7]" />}>
+      <PackagesPageContent />
+    </Suspense>
   );
 }

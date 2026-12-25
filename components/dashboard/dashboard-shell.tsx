@@ -223,7 +223,7 @@ export function DashboardShell({
               (session?.user?.name || "U").charAt(0).toUpperCase()
             )}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 lg:h-full lg:overflow-y-auto">
             <p className="truncate text-sm font-semibold text-text-primary">
               {isPending ? "Loading..." : session?.user?.name || "Guest"}
             </p>
@@ -246,10 +246,10 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-svh bg-[#f7f9f8]">
-      <div className="mx-auto flex w-full max-w-[1600px]">
+    <div className="min-h-svh overflow-x-clip bg-[#f7f9f8] lg:h-svh lg:overflow-hidden">
+      <div className="mx-auto flex w-full max-w-[1600px] lg:h-full">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-svh w-[280px] shrink-0 border-r border-border-subtle bg-white lg:flex lg:flex-col">
+        <aside className="hidden w-[280px] shrink-0 border-r border-border-subtle bg-white lg:flex lg:h-full lg:flex-col">
           {sidebarContent}
         </aside>
 
@@ -276,7 +276,7 @@ export function DashboardShell({
           </div>
         )}
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 lg:h-full lg:overflow-y-auto">
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border-subtle/80 bg-white/90 px-4 backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-3">
               <button

@@ -95,10 +95,17 @@ export type PaginationMeta = {
   totalPages: number;
 };
 
-export function formatMoney(value: number, currency = "USD") {
+export function formatMoney(value: number, currency = "BDT") {
+  const code = (currency || "BDT").toUpperCase();
+  const formatted = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+  if (code === "BDT") {
+    return `${formatted} BDT`;
+  }
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: currency.toUpperCase(),
+    currency: code,
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 }

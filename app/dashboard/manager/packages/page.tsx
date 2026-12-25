@@ -172,7 +172,10 @@ function validateForm(form: PackageFormState): FieldErrors {
 }
 
 function formatMoney(value: number) {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value || 0);
+  const formatted = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 2,
+  }).format(value || 0);
+  return `${formatted} BDT`;
 }
 
 function formatDate(value: string | null) {
@@ -620,8 +623,8 @@ export default function ManagerPackagesPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="pkg-price" className={labelClass}>Price per person (USD) <span className="text-[#c0392b]">*</span></label>
-                  <input id="pkg-price" type="number" min="1" step="0.01" className={inputClass} value={form.pricePerPerson} onChange={(e) => setField("pricePerPerson", e.target.value)} placeholder="e.g. 25" />
+                  <label htmlFor="pkg-price" className={labelClass}>Price per person (BDT) <span className="text-[#c0392b]">*</span></label>
+                  <input id="pkg-price" type="number" min="1" step="0.01" className={inputClass} value={form.pricePerPerson} onChange={(e) => setField("pricePerPerson", e.target.value)} placeholder="e.g. 500" />
                   <FieldError message={fieldErrors.pricePerPerson} />
                 </div>
 

@@ -128,22 +128,22 @@ export default function CustomerOverviewPage() {
 
       <section
         aria-label="Customer statistics"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"
       >
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className="rounded-2xl border border-border-subtle bg-white p-5 shadow-sm"
+              className="min-w-0 rounded-2xl border border-border-subtle bg-white p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-text-secondary">{card.label}</p>
                   {loading ? (
                     <div className="mt-3 h-8 w-20 animate-pulse rounded bg-[#e8eeeb]" />
                   ) : (
-                    <p className="mt-2.5 font-serif text-2xl font-semibold text-text-primary sm:text-3xl">
+                    <p className="mt-2.5 break-words font-serif text-2xl font-semibold tabular-nums text-text-primary">
                       {card.value}
                     </p>
                   )}

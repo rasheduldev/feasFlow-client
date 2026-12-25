@@ -9,14 +9,14 @@ import { NAV_LINKS, SITE_NAME } from "@/lib/constants";
 import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-type NavUser = {
+export type NavUser = {
   name: string;
   image?: string | null;
   role: "customer" | "manager" | "admin";
 };
 
 type NavbarProps = {
-  user?: NavUser | null;
+  initialUser?: NavUser | null;
 };
 
 function BrandMark() {
@@ -74,7 +74,7 @@ function getDashboardHref(role: NavUser["role"]) {
   return `/dashboard/${role}`;
 }
 
-export function Navbar({ user = null }: NavbarProps) {
+export function Navbar({ initialUser }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
@@ -83,7 +83,7 @@ export function Navbar({ user = null }: NavbarProps) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const sessionUser = session?.user
+  const sessionUser: NavUser | null = session?.user
     ? {
         name: session.user.name || "User",
         image: session.user.image,
@@ -91,7 +91,9 @@ export function Navbar({ user = null }: NavbarProps) {
       }
     : null;
 
-  const currentUser = user ?? sessionUser;
+  const hasInitialUser = initialUser !== undefined;
+  const showLoading = isPending && !hasInitialUser;
+  const currentUser = isPending && hasInitialUser ? initialUser : sessionUser;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -176,7 +178,7 @@ export function Navbar({ user = null }: NavbarProps) {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            {isPending && !user ? (
+            {showLoading ? (
               <div className="h-10 w-28 animate-pulse rounded-[10px] bg-surface-muted" aria-hidden="true" />
             ) : currentUser ? (
               <div className="relative" ref={profileRef}>
@@ -314,7 +316,7 @@ export function Navbar({ user = null }: NavbarProps) {
             </nav>
 
             <div className="mt-4 border-t border-border-subtle pt-4">
-              {isPending && !user ? (
+              {showLoading ? (
                 <div className="px-2 py-3 text-sm text-text-secondary">Loading account...</div>
               ) : currentUser ? (
                 <div className="space-y-2">

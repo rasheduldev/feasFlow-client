@@ -55,11 +55,10 @@ type PackageDetail = {
 };
 
 function formatMoney(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
+  const formatted = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
   }).format(value || 0);
+  return `${formatted} BDT`;
 }
 
 export default function PackageDetailsPage() {

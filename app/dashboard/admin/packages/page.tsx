@@ -624,7 +624,7 @@ export default function AdminPackagesPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-text-primary">
-                    Price Per Person ($)
+                    Price Per Person (BDT)
                   </label>
                   <input
                     type="number"

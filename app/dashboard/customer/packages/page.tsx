@@ -175,7 +175,7 @@ export default function CustomerPackagesPage() {
                 setMinPrice(e.target.value);
                 setPage(1);
               }}
-              placeholder="Min $"
+              placeholder="Min BDT"
               className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
             />
             <input
@@ -187,7 +187,7 @@ export default function CustomerPackagesPage() {
                 setMaxPrice(e.target.value);
                 setPage(1);
               }}
-              placeholder="Max $"
+              placeholder="Max BDT"
               className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-[#12392e] focus:outline-none"
             />
           </div>
